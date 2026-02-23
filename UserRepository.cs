@@ -46,8 +46,8 @@ public sealed class UserRepository : IUserCredentialStore
 
         return new UserRecord(
             reader.GetInt32(0),
-            reader.GetString(1),
-            reader.GetString(2));
+            InputValidation.EscapeForHtmlOutput(reader.GetString(1)),
+            InputValidation.EscapeForHtmlOutput(reader.GetString(2)));
     }
 
     public async Task<UserRecord?> ValidateLoginAsync(
@@ -86,8 +86,8 @@ public sealed class UserRepository : IUserCredentialStore
 
         return new UserRecord(
             reader.GetInt32(0),
-            reader.GetString(1),
-            reader.GetString(2));
+            InputValidation.EscapeForHtmlOutput(reader.GetString(1)),
+            InputValidation.EscapeForHtmlOutput(reader.GetString(2)));
     }
 
     public async Task<LoginCredentialRecord?> GetLoginCredentialByUsernameAsync(
@@ -117,8 +117,8 @@ public sealed class UserRepository : IUserCredentialStore
 
         return new LoginCredentialRecord(
             reader.GetInt32(0),
-            reader.GetString(1),
-            reader.GetString(2),
+            InputValidation.EscapeForHtmlOutput(reader.GetString(1)),
+            InputValidation.EscapeForHtmlOutput(reader.GetString(2)),
             reader.GetString(3));
     }
 
@@ -154,8 +154,8 @@ public sealed class UserRepository : IUserCredentialStore
         {
             users.Add(new UserRecord(
                 reader.GetInt32(0),
-                reader.GetString(1),
-                reader.GetString(2)));
+                InputValidation.EscapeForHtmlOutput(reader.GetString(1)),
+                InputValidation.EscapeForHtmlOutput(reader.GetString(2))));
         }
 
         return users;

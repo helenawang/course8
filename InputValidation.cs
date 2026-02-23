@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -53,6 +54,22 @@ public static class InputValidation
     public static bool ValidateEmail(string value)
     {
         return EmailPattern.IsMatch(value);
+    }
+
+    public static string EscapeForHtmlOutput(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return WebUtility.HtmlEncode(value);
+    }
+
+    public static string SanitizeAndEscapeForHtmlOutput(string? value)
+    {
+        var sanitized = SanitizeInput(value);
+        return EscapeForHtmlOutput(sanitized);
     }
 
     public static bool TryValidateUserInput(

@@ -47,4 +47,24 @@ public class TestInputValidation
         Assert.That(sanitizedEmail, Is.EqualTo("valid.user@example.com"));
         Assert.That(error, Is.Empty);
     }
+
+    [Test]
+    public void EscapeForHtmlOutput_EncodesScriptTags()
+    {
+        const string payload = "<script>alert('xss')</script>";
+
+        var encoded = InputValidation.EscapeForHtmlOutput(payload);
+
+        Assert.That(encoded, Is.EqualTo("&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;"));
+    }
+
+    [Test]
+    public void SanitizeAndEscapeForHtmlOutput_RemovesDangerousCharsThenEncodes()
+    {
+        const string payload = "  <b>test@example.com</b>  ";
+
+        var safe = InputValidation.SanitizeAndEscapeForHtmlOutput(payload);
+
+        Assert.That(safe, Is.EqualTo("btest@example.com/b"));
+    }
 }
