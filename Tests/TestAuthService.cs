@@ -30,6 +30,48 @@ public class TestAuthService
         var user = await authService.AuthenticateUserAsync("valid_user", "WrongPassword");
 
         Assert.That(user, Is.Null);
+        Assert.That(store.CallCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AuthenticateUserAsync_UnknownUsername_ReturnsNull()
+    {
+        var hasher = new BcryptPasswordHasher();
+        var hash = hasher.HashPassword("StrongPassword!123");
+        var store = new FakeCredentialStore(new LoginCredentialRecord(1, "valid_user", "user@example.com", hash));
+        var authService = new AuthService(store, hasher);
+
+        var user = await authService.AuthenticateUserAsync("missing_user", "StrongPassword!123");
+
+        Assert.That(user, Is.Null);
+        Assert.That(store.CallCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AuthenticateUserAsync_EmptyPassword_ReturnsNullWithoutQueryingStore()
+    {
+        var hasher = new BcryptPasswordHasher();
+        var store = new FakeCredentialStore(new LoginCredentialRecord(1, "valid_user", "user@example.com", "ignored"));
+        var authService = new AuthService(store, hasher);
+
+        var user = await authService.AuthenticateUserAsync("valid_user", "");
+
+        Assert.That(user, Is.Null);
+        Assert.That(store.CallCount, Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task AuthenticateUserAsync_SqlInjectionUsername_ReturnsNull()
+    {
+        var hasher = new BcryptPasswordHasher();
+        var hash = hasher.HashPassword("StrongPassword!123");
+        var store = new FakeCredentialStore(new LoginCredentialRecord(1, "valid_user", "user@example.com", hash));
+        var authService = new AuthService(store, hasher);
+
+        var user = await authService.AuthenticateUserAsync("admin' OR 1=1 --", "StrongPassword!123");
+
+        Assert.That(user, Is.Null);
+        Assert.That(store.CallCount, Is.EqualTo(1));
     }
 
     [Test]
