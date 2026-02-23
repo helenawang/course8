@@ -6,8 +6,16 @@ using System.Threading;
 using System.Threading.Tasks;
 
 public sealed record UserRecord(int UserId, string Username, string Email);
+public sealed record LoginCredentialRecord(int UserId, string Username, string Email, string PasswordHash);
 
-public sealed class UserRepository
+public interface IUserCredentialStore
+{
+    Task<LoginCredentialRecord?> GetLoginCredentialByUsernameAsync(
+        string username,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class UserRepository : IUserCredentialStore
 {
     private readonly DbConnection _connection;
 
@@ -80,6 +88,38 @@ public sealed class UserRepository
             reader.GetInt32(0),
             reader.GetString(1),
             reader.GetString(2));
+    }
+
+    public async Task<LoginCredentialRecord?> GetLoginCredentialByUsernameAsync(
+        string username,
+        CancellationToken cancellationToken = default)
+    {
+        var sanitizedUsername = InputValidation.SanitizeInput(username);
+        if (InputValidation.ContainsMaliciousPattern(sanitizedUsername) || !InputValidation.ValidateUsername(sanitizedUsername))
+        {
+            return null;
+        }
+
+        await EnsureOpenAsync(cancellationToken);
+
+        using var command = _connection.CreateCommand();
+        command.CommandText = @"SELECT UserID, Username, Email, PasswordHash
+                                FROM Users
+                                WHERE Username = @username
+                                LIMIT 1;";
+        AddParameter(command, "@username", DbType.String, sanitizedUsername);
+
+        using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return new LoginCredentialRecord(
+            reader.GetInt32(0),
+            reader.GetString(1),
+            reader.GetString(2),
+            reader.GetString(3));
     }
 
     public async Task<IReadOnlyList<UserRecord>> SearchUsersByUsernameAsync(
