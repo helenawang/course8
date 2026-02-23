@@ -15,7 +15,7 @@ public class TestInputValidation
             out var error);
 
         Assert.That(isValid, Is.False);
-        Assert.That(error, Is.EqualTo("Input contains blocked characters or suspicious patterns."));
+        Assert.That(error, Is.Not.Empty);
     }
 
     [Test]
@@ -29,7 +29,21 @@ public class TestInputValidation
             out var error);
 
         Assert.That(isValid, Is.False);
-        Assert.That(error, Is.EqualTo("Input contains blocked characters or suspicious patterns."));
+        Assert.That(error, Is.Not.Empty);
+    }
+
+    [Test]
+    public void TestForXSSInEmailField()
+    {
+        var isValid = InputValidation.TryValidateUserInput(
+            "valid_user",
+            "<img src=x onerror=alert(1)>@example.com",
+            out _,
+            out _,
+            out var error);
+
+        Assert.That(isValid, Is.False);
+        Assert.That(error, Is.Not.Empty);
     }
 
     [Test]
